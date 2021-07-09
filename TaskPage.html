@@ -1,0 +1,45 @@
+{% extends "global/Page.html" %}
+{% load otree static %}
+
+{% block title %}
+{{task_name}}
+{% endblock %}
+
+{% block content %}
+
+<!-- My stuff -->
+
+{{source|safe}}
+
+This is round {{player.round_number}} of {{num_pages}}.
+<br>
+
+Please move the slider to where the number reads {{slider_goal}}.
+
+<style>
+</style>
+
+<div id="clock"><span id="time_left">{{time_left}}</span> seconds left</div>
+<br>
+<div id="sliders"></div>
+
+<button class="btn btn-primary btn-large" type="button" id="submit_button" onclick='{{htname}}.submit();'>Submit</button>
+
+<input type="hidden" name="slider_value" id="slider_value"/>
+{{ formfield_errors 'slider_value' }}
+{% endblock %}
+
+
+
+{% block scripts %}
+
+<script>
+max_val     = {{maxval}};
+slider_goal = {{slider_goal}};
+nsliders    = {{num_sliders}};
+thumb_start = "{{thumb_start}}";
+autosubmit  = {{autosubmit | json}};
+{{htname}}.make_sliders();
+</script>
+
+{% endblock %}

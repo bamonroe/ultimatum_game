@@ -1,0 +1,27 @@
+{% extends "global/Page.html" %}
+{% load otree static %}
+
+{% block title %}
+Payment for {{dat.task_name}}
+{% endblock %}
+
+{% block content %}
+
+<!-- My stuff -->
+{{source|safe}}
+
+<div id="results"></div>
+
+<br>
+Please click next to continue.
+<br>
+<br>
+
+{% next_button %}
+
+<script>
+dat = {{dat}};
+{{htname}}.mkview(dat, "results");
+</script>
+
+{% endblock %}
