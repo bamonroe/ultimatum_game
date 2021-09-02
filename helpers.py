@@ -22,16 +22,7 @@ def set_default_vals(po, tname):
         # All the possible configuration options
         fdat = {
             "task_name":         "Ultimatum Game",
-            "num_pages":         5,
-            "sliders_per_page":  10,
-            "pay_per_slider":    10,
-            "time_limit":        20,
-            "slider_max":        100,
-            "slider_goal":       50,
-            "thumb_start":       0,
-            "submit_on_timeout": True,
-            "round_mult":        1,
-            "video_url" :        "https://vimeo.com/566221500/a8ab413d20",
+            "video_url" :        "https://www.youtube.com/embed/dQw4w9WgXcQ",
         }
         # Whatever is in the config file overwrites these defaults
         dat = {**fdat, **dat}

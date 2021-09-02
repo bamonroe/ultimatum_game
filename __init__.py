@@ -56,7 +56,7 @@ def creating_session(subsession):
 
         # Create a symlink for the local static files
         static_path = Path(get_this_path())
-        from_path = static_path.joinpath(Path("static/beliefs_task")).absolute()
+        from_path = static_path.joinpath(Path("static/ultimatum_game")).absolute()
         to_path = static_path.joinpath(Path("static/" + Constants.htname)).absolute()
         try:
             os.unlink(to_path)
@@ -81,14 +81,10 @@ class Group(BaseGroup):
 
 class Player(BasePlayer):
     # Need to keep track of the final value of the slider
-    slider_goal  = models.IntegerField(initial=-1)
-    slider_value = models.StringField()
-    time_start   = models.IntegerField(initial = 0)
-    time_taken   = models.IntegerField(initial = 0)
-    number_goals = models.IntegerField(initial = 0)
+    proposal_sent     = models.IntegerField()
+    proposal_accepted = models.IntegerField()
 
 # PAGES
-
 class Setup(Page):
     @staticmethod
     def is_displayed(player):
@@ -111,9 +107,9 @@ class Intro(Page):
             "video_url"   : config["video_url"],
         }
 
-class TaskPage(Page):
+class STaskPage(Page):
     form_model = "player"
-    form_fields = ["slider_value"]
+    form_fields = ["proposal_sent"]
 
     @staticmethod
     def is_displayed(player):
@@ -129,49 +125,13 @@ class TaskPage(Page):
         pvars  = player.participant.vars
         config = pvars[tname + "_config_dat"]
 
-        # Toggle if the goal is randomly selected
-        if config["slider_goal"] == "random":
-            player.slider_goal = randint(0, config["slider_max"])
-        else:
-            player.slider_goal = config["slider_goal"]
-
-        # Subjects don't get a benefit from refreshing the page
-        if player.time_start == 0:
-            player.time_start = int(datetime.datetime.now().timestamp())
-            time_left = config["time_limit"]
-        else:
-            now = datetime.datetime.now().timestamp()
-            time_left = config["time_limit"] - int(now - player.time_start)
-            time_left = 0 if time_left < 0 else time_left
-
         return {
-            "task_name"   : config["task_name"],
-            "slider_goal" : player.slider_goal,
-            "time_left"   : time_left,
-            "num_pages"   : config["num_pages"],
-            "num_sliders" : config["sliders_per_page"],
-            "thumb_start" : config["thumb_start"],
-            "maxval"      : config["slider_max"],
-            "autosubmit"  : config["submit_on_timeout"],
-            "source"      : source_for_page(htname),
-            "htname"      : htname,
+            "task_name"     : config["task_name"],
+            "source"        : source_for_page(htname),
+            "htname"        : htname,
+            "endowment"     : config["endowment"],
+            "money_sym"     : pvars["money_sym"],
         }
-
-    @staticmethod
-    def before_next_page(player, timeout_happened):
-        # Save the amount of time the subject took
-        # We're currently rounding to integers
-        now = datetime.datetime.now().timestamp()
-        start = player.time_start
-        player.time_taken = int(now - start)
-
-        # Calculate how many goals were reached
-        slider_dat = json.loads(player.slider_value)
-        goal_num = 0
-        for i in slider_dat:
-            if slider_dat[i]["goal_reached"]:
-                goal_num += 1
-        player.number_goals = goal_num
 
 class Results(Page):
     @staticmethod
@@ -185,27 +145,13 @@ class Results(Page):
         pvars = player.participant.vars
         config = pvars[tname + "_config_dat"]
 
-        # Get the total number of goals
-        total_goals = 0
-        for p in player.in_all_rounds():
-            total_goals += p.number_goals
-
-        # Get the pay per goal and the total pay
-        ppg = pvars[tname + "_config_dat"]["pay_per_slider"]
-        total_pay = ppg * total_goals
-
         # Round to nearst "round_mult" if pay isn't 0, then ensure min_pay is
         # paid out
-        rnum = config["round_mult"]
-        if total_pay != 0:
-            total_pay = round(total_pay / rnum) * rnum
-            total_pay = max(total_pay, config["min_pay"])
+        total_pay = 0
 
         dat = {
             "task_name"   : config["task_name"],
-            "total_goals" : total_goals,
             "money_sym"   : pvars["money_sym"],
-            "pay_per_goal": ppg,
             "total_pay"   : total_pay,
             "final_payment" : {
                 "when" : [0],
@@ -239,6 +185,6 @@ class Results(Page):
 page_sequence = [
     Setup,
     Intro,
-    TaskPage,
+    STaskPage,
     Results
 ]
