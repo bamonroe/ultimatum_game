@@ -11,44 +11,63 @@
 {{source|safe}}
 
 <p><h2>
-Player 1 - Amount to Propose
+	{{ if task == "propose" }}
+		Amount to Propose
+	{{ else }}
+		Accept or Reject Proposal
+	{{ endif }}
 </p></h2>
-
-<p><h4>
-	Decision: <font color = "red"><b>{{current_round}}</b></font> of <font color = "black">{{Constants.num_rounds}}</font>
-</h4></p>
 
 <h5>Instructions</h5>
 <ul>
-	<li>You and Player 2 each have R{{endowment}}.</li>
-	<li>You will decide whether you want to propose one thing or another.</li>
-	<li>Player 2 then decides if they want to accept your offer.</li>
+	<li>You and Player 2 each have {{money_sym}}{{endowment}}.</li>
+
+	{{ if task == "propose" }}
+		<li>You will decide whether you want to propose [50/50] or [80/20].</li>
+		<li>Player 2 then decides if they want to accept your offer.</li>
+	{{ else }}
+		{{ if task == "a50" }}
+			<li>Suppose that the person you have been matched with has offered a [50/50] split.</li>
+			<li>You need to decide whether you want to accept a proposal of a [50/50] split.</li>
+		{{ else }}
+			<li>Suppose that the person you have been matched with has offered a [80/20] split.</li>
+			<li>You need to decide whether you want to accept a proposal of [80/20] split.</li>
+		{{ endif }}
+	{{ endif }}
+
 </ul>
-<em><font color = "gray">
-	<u>Example:</u><br>
-	</font></em>
-<br>
 
 <br>
-What would you like to propose?
+	{{ if task == "propose" }}
+		What would you like to propose?
+	{{ else }}
+		Would you like to accept or reject the offer?
+	{{ endif }}
 <br>
 <br>
+
+
 <table>
 	<col style="width:20%">
 	<col style="width:80%">
-	<tr>
-	<td>
-	<div class="form-group required">
-	<div class="controls  field-sent_amount">
-		<ul id="id_sent_amount">
-		</ul>
-	</div>
-	</div>	
-	</td>
-	<td id="side_column">&nbsp;</td>
-</tr>
+	<tr onmouseenter="{{htname}}.hover_proposal(true, true);",
+		onmouseleave="{{htname}}.hover_proposal(true, false);">
+		<td>
+			<input type="radio" id="pfirst" name="" value=0> 
+			<label for="pfirst" id="pfirst_label"></label>
+		</td>
+		<td id="scfirst">&nbsp;</td>
+	</tr>
+	<tr onmouseenter="{{htname}}.hover_proposal(false, true);",
+		onmouseleave="{{htname}}.hover_proposal(false, false);">
+		<td>
+			<input type="radio" id="psecond" name="" value=0> 
+			<label for="psecond" id="psecond_label"></label>
+		</td>
+		<td id="scsecond">&nbsp;</td>
+	</tr>
 </table>
-
+<br>
 <p>
 This decision could be randomly selected for payment<br>
 <b>
@@ -57,11 +76,15 @@ So think carefully about the choice you want to make
 </p>
 <button class="otree-btn-next btn btn-primary next-button otree-next-button">Submit</button>
 
+<input type="hidden" id="hidden_field" name="" value=0> 
+
 {% endblock %}
 
 {% block scripts %}
 
 <script>
+	dat = JSON.parse({{ dat | json}}); 
+	{{htname}}.fill_task();
 </script>
 
 {% endblock %}

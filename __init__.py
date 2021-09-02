@@ -7,7 +7,7 @@ doc = """
 
 # From me
 from pathlib import Path
-from random import randint, choice
+from random import choice
 import string
 import datetime
 import json
@@ -70,7 +70,7 @@ class Constants(BaseConstants):
     name_in_url       = ''.join(choice(string.ascii_lowercase + string.digits) for _ in range(8))
     app_name          = get_this_path()
     htname            = "n" + hashlib.md5(app_name.encode('utf-8')).hexdigest()
-    num_rounds        = 10
+    num_rounds        = 3
     players_per_group = None
 
 class Subsession(BaseSubsession):
@@ -83,6 +83,7 @@ class Player(BasePlayer):
     # Need to keep track of the final value of the slider
     proposal_sent     = models.IntegerField()
     proposal_accepted = models.IntegerField()
+    ug_role           = models.StringField()
 
 # PAGES
 class Setup(Page):
@@ -107,16 +108,9 @@ class Intro(Page):
             "video_url"   : config["video_url"],
         }
 
-class STaskPage(Page):
+class TaskPage(Page):
     form_model = "player"
-    form_fields = ["proposal_sent"]
-
-    @staticmethod
-    def is_displayed(player):
-        tname = Constants.app_name
-        pvars = player.participant.vars
-        config = pvars[tname + "_config_dat"]
-        return player.round_number <= config["num_pages"]
+    form_fields = ["proposal_sent", "proposal_accepted"]
 
     @staticmethod
     def vars_for_template(player):
@@ -124,12 +118,24 @@ class STaskPage(Page):
         htname = Constants.htname
         pvars  = player.participant.vars
         config = pvars[tname + "_config_dat"]
+        config["money_sym"] = pvars["money_sym"]
+
+        if player.round_number == 1:
+            task = "propose"
+        elif player.round_number == 2:
+            task = "a50"
+        else:
+            task = "a80"
+
+        config["task"] = task
 
         return {
             "task_name"     : config["task_name"],
             "source"        : source_for_page(htname),
             "htname"        : htname,
             "endowment"     : config["endowment"],
+            "task"          : task,
+            "dat"           : json.dumps(config),
             "money_sym"     : pvars["money_sym"],
         }
 
@@ -145,6 +151,14 @@ class Results(Page):
         pvars = player.participant.vars
         config = pvars[tname + "_config_dat"]
 
+        # Randomly select the role of the player
+        if tname + "_role" not in pvars:
+            role = choice(["proposer", "reciever"])
+            player.participant.vars[tname + "_role"] = role
+            player.ug_role = role
+        else:
+            role = pvars[tname + "_role"]
+
         # Round to nearst "round_mult" if pay isn't 0, then ensure min_pay is
         # paid out
         total_pay = 0
@@ -153,6 +167,7 @@ class Results(Page):
             "task_name"   : config["task_name"],
             "money_sym"   : pvars["money_sym"],
             "total_pay"   : total_pay,
+            "role"        : role,
             "final_payment" : {
                 "when" : [0],
             }
@@ -185,6 +200,6 @@ class Results(Page):
 page_sequence = [
     Setup,
     Intro,
-    STaskPage,
+    TaskPage,
     Results
 ]
