@@ -1,4 +1,2 @@
-**__pycache__
-**.~lock.*
-static/*
-!static/ultimatum_game/
+__pycache__/
+*.pyc
